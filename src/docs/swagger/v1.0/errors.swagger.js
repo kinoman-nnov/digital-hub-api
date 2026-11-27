@@ -50,7 +50,7 @@ const makeErrorResponse = ({ description, errExample, msgExample }) => {
   const customProperties = {};
   if (errExample) customProperties.error = { example: errExample };
   if (msgExample) customProperties.message = { example: msgExample };
-  
+
   return {
     description,
     content: {
@@ -58,9 +58,11 @@ const makeErrorResponse = ({ description, errExample, msgExample }) => {
         schema: {
           allOf: [
             { $ref: '#/components/schemas/ErrorResponse' },
-            ...(Object.keys(customProperties).length > 0
-              ? [{ type: 'object', properties: customProperties }]
-              : [])
+            ...(
+              Object.keys(customProperties).length > 0
+                ? [{ type: 'object', properties: customProperties }]
+                : []
+            )
           ]
         }
       }

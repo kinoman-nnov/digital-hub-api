@@ -1,5 +1,4 @@
-const PORT = process.env.PORT || 3000;
-const API_VERSION = process.env.API_VERSION || 'v1.0';
+import { config } from '../../../config/index.js';
 
 const baseSwagger = {
   openapi: '3.0.0',
@@ -18,7 +17,7 @@ const baseSwagger = {
   // Базовые URL-адреса серверов (Swagger UI будет отправлять запросы сюда)
   servers: [
     {
-      url: process.env.API_BASE_URL || `http://localhost:${PORT}/api/${API_VERSION}`,
+      url: process.env.API_BASE_URL || `http://localhost:${config.port}/api/${config.api.version}`,
       description: process.env.NODE_ENV === 'production' ? 'Production Server' : 'Local Development Environment'
     }
   ],
@@ -70,7 +69,7 @@ const baseSwagger = {
         type: 'object',
         required: ['username', 'password'],
         properties: {
-          username: { type: "string", example: "john_doe" },
+          username: { type: "string", example: "John_Doe" },
           password: { type: "string", example: 'secret123' }
         }
       },
@@ -181,7 +180,7 @@ const baseSwagger = {
           accessTokenExpiredAt: {
             type: 'integer',
             format: 'int64',
-            example: 1793280900000,
+            example: 600,
             description: 'Время истечения Access-токена в миллисекундах (Unix Timestamp)'
           }
         }
@@ -205,7 +204,7 @@ const baseSwagger = {
           accessTokenExpiredAt: {
             type: 'integer',
             format: 'int64',
-            example: 1793280900000,
+            example: 600,
             description: 'Время истечения Access-токена в миллисекундах (Unix Timestamp)'
           },
           refreshTokenExpiredAt: {

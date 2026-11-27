@@ -1,10 +1,10 @@
 import multer from '@koa/multer';
 import crypto from 'node:crypto';
-import { TEMP_DIR } from '../config/storage.js';
+import { PATHS_CONFIG } from '../config/paths.js';
 
 const storage = multer.diskStorage({
   destination(req, file, cb) {
-    cb(null, TEMP_DIR);
+    cb(null, TEMP_DIR.storage.temp);
   },
   filename(req, file, cb) {
     const uniqueName = crypto.randomUUID();

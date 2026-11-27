@@ -3,6 +3,10 @@ import crypto from 'node:crypto';
 // Декодирование из Base64Url в обычную строку
 const decodeBase64Url = (str) => Buffer.from(str, 'base64url').toString('utf8');
 
+export function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
 export function signJwt(payload, secret, expiresInSeconds = 900) {
   if (!secret || typeof secret !== 'string' || secret.length < 32) {
     throw new Error('Секретный ключ JWT отсутствует');
@@ -15,7 +19,7 @@ export function signJwt(payload, secret, expiresInSeconds = 900) {
     ...payload,
     iat: now,
     exp: now + expiresInSeconds,
-    jti: crypto.randomUUID() // Уникальный ID токена
+    jti: payload.jti ?? crypto.randomUUID() // Уникальный ID токена
   };
 
   const encodedHeader = Buffer.from(JSON.stringify(header)).toString('base64url');
@@ -36,7 +40,7 @@ export function verifyJwt(token, secret) {
 
   const parts = token.split('.');
 
-  if (parts.length < 3) throw new Error('Неверный формат JWT-токена');
+  if (parts.length !== 3) throw new Error('Неверный формат JWT-токена');
 
   const [encodedHeader, encodedPayload, signature] = parts;
 
@@ -54,6 +58,8 @@ export function verifyJwt(token, secret) {
     .createHmac('sha256', secret)
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest('base64url');
+
+  if (!signature) throw new Error('Пустая или отсутсвующая подпись');
 
   const sigBuffer = Buffer.from(signature);
   const expectedBuffer = Buffer.from(expectedSignature);
@@ -73,7 +79,7 @@ export function verifyJwt(token, secret) {
 
   // Проверяем срок действия токена в секундах
   const currentTimestamp = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < currentTimestamp) {
+  if (payload.exp && payload.exp <= currentTimestamp) {
     throw new Error('Срок действия access-токена истек');
   }
 

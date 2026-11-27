@@ -1,0 +1,14 @@
+[
+  {
+    "id": "b38ecdb6-810e-400d-973e-ac2bdbc76d37",
+    "jti": "2b1d483c-6515-4949-84ea-6a8bb44eeffe",
+    "userId": "6a2672be-e22e-4c08-ab93-19db530ab28b",
+    "tokenHash": "c6e8de28e7ee4669a6851afb5630268489e59bad9c4fe74c834067904752e45b",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "ip": "::1",
+    "isRevoked": false,
+    "createdAt": "2026-11-25T11:55:03.983Z",
+    "updatedAt": "2026-11-25T11:55:03.983Z",
+    "expiresAt": "2026-12-02T11:55:03.981Z"
+  }
+]
