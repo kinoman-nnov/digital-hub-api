@@ -5,7 +5,7 @@ import {
   makeMultipartRequestBody,
   makeRequestBody
 } from '../common.swagger.js';
-import { error_400, error_401, error_403, error_404 } from '../errors.swagger.js';
+import { error_400, error_401, error_403, error_404, error_413, error_422 } from '../errors.swagger.js';
 
 const userIdParam = {
   name: 'id',
@@ -79,7 +79,9 @@ export const usersSwagger = {
         responses: {
           200: makeSingleResponse('UserResponse', 'Информация о пользователе успешно обновлена.'),
           400: error_400,
-          401: error_401
+          401: error_401,
+          413: error_413,
+          422: error_422
         }
       }
     }

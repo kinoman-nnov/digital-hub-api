@@ -1,0 +1,14 @@
+[
+  {
+    "id": "511a2f3d-e4cd-4735-b80b-8dee745ac684",
+    "jti": "3d90238f-4aa6-4047-8aae-3c9d8947486c",
+    "userId": "ef2578af-4690-47e9-a909-5e9f76388864",
+    "tokenHash": "e9e2c19549824b98a09b.....724e4866857c3a43ab315b16",
+    "userAgent": "Mozilla/5.0 ...",
+    "ip": "::1",
+    "isRevoked": false,
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z",
+    "expiresAt": "2026-01-01T00:00:00.000Z"
+  }
+]

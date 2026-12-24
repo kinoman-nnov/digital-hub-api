@@ -7,7 +7,7 @@ const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, keylen: 64 };
 
 export async function hashPassword(password) {
   if (typeof password !== 'string' || password.length === 0) {
-    throw new TypeError('Password must be a non-empty string');
+    throw new TypeError('Пароль не может быть пустой строкой.');
   }
 
   const salt = crypto.randomBytes(16).toString('hex');

@@ -1,8 +1,15 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { PATHS_CONFIG } from "../config/paths.js";
 
-export function createJsonStore(filePath) {
+const usersDb = PATHS_CONFIG.db.users;
+const sessionsDb = PATHS_CONFIG.db.sessions;
+
+export const jsonUsersStore = createJsonStore(usersDb);
+export const jsonSessionsStore = createJsonStore(sessionsDb);
+
+function createJsonStore(filePath) {
   // Очередь чтения/записи в БД чтобы избежать race conditions
   let queue = Promise.resolve();
 
@@ -24,12 +31,13 @@ export function createJsonStore(filePath) {
   }
 
   const writeJson = async (data) => {
+    let tmpPath = null;
     try {
       // Если папка отсутствует, создаем со всеми вложенностями
       const dir = path.dirname(filePath);
       await fsp.mkdir(dir, { recursive: true });
 
-      const tmpPath = `${filePath}.${crypto.randomUUID()}.tmp`;
+      tmpPath = `${filePath}.${crypto.randomUUID()}.tmp`;
       const jsonFile = JSON.stringify(data, null, 2);
       await fsp.writeFile(tmpPath, jsonFile, 'utf-8');
       await fsp.rename(tmpPath, filePath);
@@ -54,23 +62,3 @@ export function createJsonStore(filePath) {
     }
   }
 }
-
-// export async function readJson(filePath) {
-//   try {
-//     const rf = await fsp.readFile(filePath, 'utf8');
-//     return JSON.parse(rf);
-//   } catch (err) {
-//     console.error(`Ошибка чтения файла: ${filePath}`, err);
-//     throw err;
-//   }
-// }
-
-// export async function writeJson(filePath, data) {
-//   try {
-//     const jsonFile = JSON.stringify(data, null, 2);
-//     await fsp.writeFile(filePath, jsonFile, 'utf8');
-//   } catch (err) {
-//     console.error(`Ошибка записи файла: ${filePath}`, err);
-//     throw err;
-//   }
-// }

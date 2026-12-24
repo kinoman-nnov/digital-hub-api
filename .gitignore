@@ -1,8 +1,10 @@
 .env
 .env.local
 .env.*.local
-db.example.json
 node_modules/
 dist/
 .ai-audit
+data/**/*.json
+!data/**/*.example.json
+*.tmp
 *.log

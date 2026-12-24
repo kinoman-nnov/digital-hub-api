@@ -34,7 +34,7 @@ const baseSwagger = {
   paths: {},
 
   security: [
-    { BearerAuth: [] } // Применить авторизацию ко ВСЕМ рутам по умолчанию
+    { BearerAuth: [] } // Применить авторизацию ко ВСЕМ роутам по умолчанию
   ],
 
   // Хранилище шаблонов (компонентов)
@@ -45,7 +45,14 @@ const baseSwagger = {
         description: 'Установка/обновление долгоживущего рефреш-токена в HttpOnly куку',
         schema: {
           type: 'string',
-          example: 'refreshToken=eyJhbGciOi...; Path=/refresh-token; HttpOnly; Secure; SameSite=Strict'
+          example: 'refreshToken=eyJhbGciOi...; Path=/auth; HttpOnly; Secure; SameSite=Strict'
+        }
+      },
+      ClearRefreshCookie: {
+        description: 'Очистка HttpOnly куки с рефреш-токеном (Max-Age=0)',
+        schema: {
+          type: 'string',
+          example: 'refreshToken=; Path=/auth; Max-Age=0; HttpOnly; Secure; SameSite=Strict'
         }
       }
     },
@@ -138,7 +145,7 @@ const baseSwagger = {
           username: { type: 'string', example: 'john_doe' },
           firstName: { type: 'string', example: 'Иван' },
           surName: { type: 'string', example: 'Иванов' },
-          image: { type: 'string', example: '/storage/img/avatar.jpg' },
+          avatar: { type: 'string', example: '/public/img/avatar-default.jpg' },
           middleName: { type: 'string', example: 'Иванович' }
         }
       },

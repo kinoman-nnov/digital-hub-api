@@ -1,8 +1,7 @@
 import * as z from 'zod';
-import crypto from 'node:crypto';
 
 export const SessionDbSchema = z.object({
-  id: z.uuid().default(() => crypto.randomUUID()),
+  id: z.union([z.number(), z.string()]),
   jti: z.uuid(),
   userId: z.string().min(1),
   tokenHash: z.string().length(64),

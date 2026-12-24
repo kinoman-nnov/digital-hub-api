@@ -1,0 +1,35 @@
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "username": "john_doe",
+    "firstName": "j",
+    "middleName": "h",
+    "surName": "d",
+    "image": null,
+    "email": "user@example.com",
+    "permission": {
+      "chat": {
+        "C": false,
+        "R": false,
+        "U": false,
+        "D": false
+      },
+      "news": {
+        "C": false,
+        "R": false,
+        "U": false,
+        "D": false
+      },
+      "settings": {
+        "C": false,
+        "R": false,
+        "U": false,
+        "D": false
+      }
+    },
+    "passwordHash": "$2b$10$examplehashstring...",
+    "role": "user",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  }
+]

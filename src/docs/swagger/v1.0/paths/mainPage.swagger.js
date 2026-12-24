@@ -5,7 +5,7 @@ export const mainPageSwagger = {
   paths: {
     '/': {
       get: {
-        summary: 'Страница приветствия',
+        summary: 'Страница приветствия.',
         description: "Главная страница сайта. Возвращает информационное сообщение",
         tags: ['General'],
         security: [],

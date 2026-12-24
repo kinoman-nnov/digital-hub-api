@@ -1,5 +1,5 @@
-import { config } from '../../config/index.js';
-import { signJwt } from './jwt.js';
+import { config } from '../config/index.js';
+import { signJwt } from './utils/jwt.js';
 
 export function generateAuthTokens(user) {
   const accessTtl = config.jwt.access.expiresIn;   // 900 (сек)

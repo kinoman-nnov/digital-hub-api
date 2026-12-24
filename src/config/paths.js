@@ -10,6 +10,7 @@ export const PROJECT_ROOT = path.resolve(__dirname, '../../');
 export const DATA_DIR = path.resolve(PROJECT_ROOT, env.DATA_DIR);
 // Хранилище файлов
 export const STORAGE_DIR = path.resolve(PROJECT_ROOT, env.STORAGE_DIR);
+export const UPLOADS_DIR = path.join(STORAGE_DIR, 'uploads');
 
 export const PATHS_CONFIG = Object.freeze({
   root: PROJECT_ROOT,
@@ -20,7 +21,11 @@ export const PATHS_CONFIG = Object.freeze({
   }),
   storage: Object.freeze({
     root: STORAGE_DIR,
-    temp: path.join(STORAGE_DIR, 'temp'),
-    avatars: path.join(STORAGE_DIR, 'avatars'),
+    tmp: path.join(STORAGE_DIR, 'tmp'),
+    uploadsRoot: UPLOADS_DIR,
+    uploads: Object.freeze({
+      avatars: path.join(UPLOADS_DIR, 'avatars'),
+      docs: path.join(UPLOADS_DIR, 'docs'),
+    }),
   }),
 });

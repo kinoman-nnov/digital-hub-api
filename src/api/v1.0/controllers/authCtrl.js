@@ -1,33 +1,18 @@
 import crypto from 'node:crypto';
-import { createJsonStore } from '../../../db/jsonStore.js';
-import { hashToken } from '../../../services/utils/jwt.js';
-import { generateAuthTokens } from '../../../services/utils/generateAuthTokens.js';
+import { jsonUsersStore } from '../../../db/createJsonStore.js';
+import { createAuthSession, rotateAuthSession, revokeAuthSession } from '../../../services/authServices.js';
+import { getUser, createRegisteredUser, deleteUser } from "../../../services/userService.js";
 import { verifyPassword, hashPassword } from '../../../services/utils/password.js';
-import { setRefreshCookie } from '../../../services/utils/authCookies.js';
-import { AuthUserDtoSchema } from '../../../modules/schemas/auth.schema.js';
+import { getRefreshCookie, setRefreshCookie, clearRefreshCookie } from '../../../services/helpers/authCookies.js';
 import { UserDbSchema } from '../../../modules/schemas/db/user.db.schema.js';
-import { SessionDbSchema } from '../../../modules/schemas/db/sessions.db.schema.js';
+import { getClientMeta } from '../../../services/helpers/meta.js';
 
-import { PATHS_CONFIG } from '../../../config/paths.js';
-
-const usersDb = PATHS_CONFIG.db.users;
-const sesionsDb = PATHS_CONFIG.db.sessions;
-
-const jsonUsersStore = createJsonStore(usersDb);
-const jsonSessionsStore = createJsonStore(usersDb);
-
-export async function login(ctx, next) {
+export async function loginCtrl(ctx, next) {
   const { username, password } = ctx.request.body;
 
-  const meta = {
-    userAgent: ctx.get('user-agent') || 'Unknown',
-    ip: ctx.ip || 'Unknown',
-  };
+  const meta = { ...getClientMeta(ctx), oldRefreshToken: getRefreshCookie(ctx) };
 
-  // const users = await readJson(usersDb);
-  const users = await jsonUsersStore.getStore();
-
-  const user = users.find(item => item.username === username);
+  const user = await getUser({ username });
 
   if (!user) {
     ctx.throw(401, 'Неверный логин или пароль', { code: 'UNAUTHORIZED' });
@@ -39,114 +24,98 @@ export async function login(ctx, next) {
     ctx.throw(401, "Неверный логин или пароль", { code: 'UNAUTHORIZED' });
   }
 
-  const {
-    accessToken,
-    accessTokenExpiredAt,
-    refreshToken,
-    refreshTokenExpiredAt,
-    refreshJti
-  } = generateAuthTokens(user);
+  const newSession = await createAuthSession(user, meta);
 
-  // const sessions = await readJson(sesionsDb);
-
-  const tokenHash = hashToken(refreshToken);
-  const newSession = SessionDbSchema.parse({
-    jti: refreshJti,
-    userId: String(user.id),
-    tokenHash,
-    userAgent: meta.userAgent,
-    ip: meta.ip,
-    expiresAt: new Date(refreshTokenExpiredAt).toISOString()
-  });
-
-  const handler = (data) => {
-    return data.push(newSession);
-  }
-
-  // sessions.push(newSession);
-  // await writeJson(sesionsDb, sessions);
-  await jsonSessionsStore.mutate(handler);
-
-  setRefreshCookie(ctx, refreshToken);
-
-  const userResponse = AuthUserDtoSchema.parse({
-    ...user,
-    accessToken,
-    accessTokenExpiredAt
-  });
+  setRefreshCookie(ctx, newSession.refreshToken);
 
   ctx.status = 200;
-  ctx.body = userResponse;
+  ctx.body = newSession.authUserDto;
 
   console.log("[POST LOGIN]");
 }
 
-export async function register(ctx, next) {
-  //   const { username, firstName, surName, middleName, password } = ctx.request.body;
+export async function registerCtrl(ctx, next) {
+  const { username, firstName, surName, middleName, password } = ctx.request.body;
 
-  //   if (!username || !password) {
-  //     ctx.throw(400, "Заполните обязательные поля username и пароль", { code: 'BAD_REQUEST' });
-  //   }
+  const passwordHash = await hashPassword(password);
 
-  //   const users = await readJson(usersDb);
+  const newUser = UserDbSchema.parse({
+    id: crypto.randomUUID(),
+    username,
+    firstName,
+    surName,
+    middleName,
+    passwordHash
+  });
 
-  //   // Проверка на дубликат
-  //   const isExists = users.some(user => user.username == username);
+  await createRegisteredUser(newUser);
 
-  //   if (isExists) {
-  //     ctx.throw(409, "Пользователь с таким username уже существует", { code: 'CONFLICT' });
-  //   }
+  const meta = { ...getClientMeta(ctx), oldRefreshToken: getRefreshCookie(ctx) };
 
-  //   const hash = await hashPassword(password);
+  let newSession;
+  try {
+    newSession = await createAuthSession(newUser, meta);
+  } catch (err) {
+    console.error('[REGISTER_SESSION_ERROR]:', err);
+    try {
+      await deleteUser(newUser.id);
+    } catch (rollbackErr) {
+      console.error('Не удалось удалить пользователя', newUser.id, rollbackErr);
+    }
+    ctx.throw(500, "Не удалось завершить регистрацию. Попробуйте позже", { code: 'REGISTRATION_FAILED' });
+  }
 
-  //   const newUser = UserDbSchema.parse({
-  //     id: crypto.randomUUID(),
-  //     username,
-  //     firstName,
-  //     surName,
-  //     middleName,
-  //     passwordHash: hash
-  //   });
-
-  //   //>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-  //   // добавить в очередь записи
-  //   users.push(newUser);
-
-  //   const usersUpdated = await writeJson(usersDb, users);
-  //   //>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
-  //   const { accessToken, accessTokenExpiredAt } = generateAuthTokens(newUser);
-
-  //   const userResponse = AuthUserDtoSchema.parse({
-  //     ...newUser,
-  //     accessToken,
-  //     accessTokenExpiredAt
-  //   });
+  setRefreshCookie(ctx, newSession.refreshToken);
 
   ctx.status = 201;
-  ctx.body = userResponse;
+  ctx.body = newSession.authUserDto;
 
   console.log("[POST REGISTRATION]");
 }
 
-export async function refreshToken(ctx, next) {
+export async function refreshTokenCtrl(ctx, next) {
+  const { refreshToken, refreshPayload } = ctx.state;
+  const targetUserId = refreshPayload.sub;
+
+  const user = await getUser({ id: targetUserId });
+
+  if (!user) {
+    clearRefreshCookie(ctx);
+    ctx.throw(401, 'Пользователь не авторизован', { code: 'UNAUTHORIZED' });
+  }
+
+  const meta = getClientMeta(ctx);
+
+  let sessionData;
+  try {
+    sessionData = await rotateAuthSession(refreshToken, user, meta);
+  } catch (err) {
+    if (err instanceof AppError && err.status === 401) {
+      clearRefreshCookie(ctx);
+    }
+    throw err;
+  }
+
+  setRefreshCookie(ctx, sessionData.refreshToken);
 
   ctx.status = 200;
-  ctx.body = {
-    id: "60c72b2f9b1d8b001558f65a",
-    username: 'John_Doe',
-    firstName: 'Иван',
-    surName: 'Иванов',
-    middleName: 'Иванович',
-    image: '/storage/img/default.png',
-    permission: {
-      chat: { C: true, R: true, U: true, D: true },
-      news: { C: true, R: true, U: true, D: true },
-      settings: { C: true, R: true, U: true, D: true }
-    },
-    accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDIsImV4cCI6MTc5MzI4MDkwMH0.signature_here',
-    accessTokenExpiredAt: 1793280900000
-  };
+  ctx.body = sessionData.authUserDto;
 
   console.log("[POST REFRESH_TOKEN]");
+}
+
+export async function logoutCtrl(ctx, next) {
+  const refreshToken = getRefreshCookie(ctx);
+
+  if (refreshToken) {
+    // Удаляем сессию из БД по хешу (даже если токен просрочен)
+    await revokeAuthSession(refreshToken);
+  }
+
+  // Очищаем куки с refresh-токеном
+  clearRefreshCookie(ctx);
+
+  ctx.status = 204;
+
+  console.log("[POST LOGOUT]");
 }
